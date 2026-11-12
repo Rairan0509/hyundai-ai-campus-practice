@@ -1,27 +1,10 @@
-# 가상환경
-.venv/
+# 실습 레포에서 제외
+cleancode/
 
-# 환경변수(API 키 노출 방지)
+# 공통
 .env
-
-# 추출 이미지 (용량 폭증 방지)
-data/figures/
-data/project
-*.pdf
-invest/figures
-# 벡터 DB
-chroma_db/
-
-# 파이썬
-__pycache__
-*.py[cod]
-.ipynb_checkpoints
-
-# 에디터
-.vscode
-.idea
-.DS_Store
-
-# pkl 파일
-data/processed
-*.pkl
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
