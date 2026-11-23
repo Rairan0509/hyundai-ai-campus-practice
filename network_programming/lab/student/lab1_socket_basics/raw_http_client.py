@@ -57,7 +57,7 @@ def build_http_request(host: str, path: str = "/") -> bytes:
     """
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
     request =(
-        f"GET {path}/ HTTP/1.1\r\n"  # HTTP/1.1버전을 통해서 요청을 보냅니다.
+        f"GET {path} HTTP/1.1\r\n"  # HTTP/1.1버전을 통해서 요청을 보냅니다.
         f"Host: {host}\r\n"          #
         "User_Agent: python-socket-lab/1.0\r\n"  # 어떤 프로그램이 요청을 했는지 알려주는 것
         "Connection: close\r\n"

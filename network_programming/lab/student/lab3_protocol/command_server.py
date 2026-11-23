@@ -55,7 +55,7 @@ class CommandServer:
         elif op == "-": result = a - b
         elif op == "*": result = a * b
         elif op == "/": result = a / b
-        else: return ValueError(f"지원하지 않는 연산요청 입니다. :{op}")
+        else: raise ValueError(f"지원하지 않는 연산요청 입니다. :{op}")
         return str(int(result)) if result == int(result) else str(round(result,6))
         # raise NotImplementedError("STEP 2: calc 완성")
 
