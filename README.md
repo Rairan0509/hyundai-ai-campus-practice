@@ -1,7 +1,7 @@
 # HYUNDAI AI Insight Campus 실습 저장소
 
 현대 AI Insight Campus 과정에서 진행한 실습과 과제를 프로젝트별 폴더로 정리한 저장소입니다.
-LangChain 기초부터 멀티모달 RAG, Streamlit 앱, FastAPI 기반 AI 에이전트 챗봇까지 단계적으로 다룹니다.
+LangChain 기초부터 멀티모달 RAG, Streamlit 앱, FastAPI 기반 AI 에이전트 챗봇까지 단계적으로 다루고, 파이썬 객체지향과 소켓 네트워크 프로그래밍 기초도 함께 정리했습니다.
 
 ## 프로젝트 목록
 
@@ -12,6 +12,8 @@ LangChain 기초부터 멀티모달 RAG, Streamlit 앱, FastAPI 기반 AI 에이
 | [`fashionRAG-asisstant`](./fashionRAG-asisstant) | CLIP 이미지 검색 기반 패션 스타일링 어시스턴트 | CLIP(open-clip), Chroma, Fashionpedia, GPT 비전 |
 | [`streamlit-assistant`](./streamlit-assistant) | FashionRAG를 Streamlit 웹 앱으로 구현 | Streamlit, CLIP, Chroma, LangChain |
 | [`ai_agent_chatbot_system`](./ai_agent_chatbot_system) | 쇼핑몰 API + 의도 분류 AI 에이전트 챗봇 | FastAPI, PostgreSQL(pgvector), Redis, LangChain, sLLM(LoRA) |
+| [`opp_python`](./opp_python) | 파이썬 객체지향 프로그래밍(OOP) + RPG 게임 과제 | 클래스·상속·다형성, `@property`, `abc`(추상 클래스), SOLID, 디자인 패턴 |
+| [`network_programming`](./network_programming) | 소켓으로 직접 만드는 TCP/UDP 네트워크 프로그래밍 | `socket`, `threading`, `struct` (표준 라이브러리만 사용) |
 
 ---
 
@@ -102,6 +104,45 @@ cd ai_agent_chatbot_system
 uvicorn app.main:app --reload
 # http://localhost:8000/docs 에서 API 테스트
 ```
+
+## 6. opp_python: 파이썬 객체지향 프로그래밍
+
+클래스 기초부터 SOLID·디자인 패턴까지 날짜별로 정리한 OOP 학습 기록입니다.
+
+| 폴더 | 내용 |
+|---|---|
+| `class_object/`, `object_ex/` | 클래스와 객체, 성적표를 `딕셔너리 → 함수 → 클래스`로 리팩터링, 컴포지션(`Employee`–`Salary`–`WorkHistory`) |
+| `생성자소멸자/`, `접근제어/` | `__init__`/`__del__`, public/protected/private, `@property` |
+| `상속/` | `super()`, 메서드 오버라이딩, MRO, `isinstance`/`issubclass` |
+| `game/` | 과제: 상속 + 컴포지션으로 만든 RPG 게임 (캐릭터·몬스터·무기·속성 상성) |
+| `다형성/` | 추상 클래스(`abc`), 덕 타이핑, SOLID 5원칙, 디자인 패턴(Singleton, Factory, Strategy, Adapter 등) |
+
+자세한 학습 일지는 [`opp_python/README.md`](./opp_python/README.md)에서 확인할 수 있습니다.
+
+## 7. network_programming: TCP 네트워크 프로그래밍
+
+`requests.post()` 한 줄 뒤에서 일어나는 일을 **외부 패키지 없이 소켓으로 직접 구현**하는 실습입니다.
+
+| LAB | 주제 | 결과물 |
+|---|---|---|
+| 1 | 소켓 기초 | 소켓으로 직접 HTTP 요청 보내기 |
+| 2 | Echo 서버 | bind/listen/accept, netstat으로 연결 상태 확인 |
+| 3 | 프로토콜 | 줄바꿈·길이 헤더로 메시지 경계 처리, 명령어 서버 |
+| 4 | 다중 접속 | 스레드 서버, Lock, timeout, 부하 테스트 |
+| 5 | 채팅 서버 | broadcast, 송수신 스레드 분리, 사설 IP 접속 |
+| 6 | 실무 도구 | 포트 점검기(`connect_ex`), 아침 점검 스크립트, UDP echo |
+
+**과제 (`homework/`)**
+- `health_check.py`: socket만으로 사내 웹서버 상태 코드·응답 시간 점검 (UP/WARN/DOWN)
+- `stock/`: 줄 단위 프로토콜 기반 물류 재고 조회 서버·클라이언트 + 자동 채점(`test_stock.py`)
+
+```bash
+cd network_programming/lab/student/lab2_echo
+python echo_server.py     # 터미널 A
+python echo_client.py     # 터미널 B
+```
+
+자세한 커리큘럼은 [`network_programming/README.md`](./network_programming/README.md)에서 확인할 수 있습니다.
 
 ---
 
