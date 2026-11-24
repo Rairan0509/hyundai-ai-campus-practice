@@ -129,11 +129,12 @@ def check(host: str, port: int, path: str = "/") -> dict:
         OSError 를 가장 마지막에 잡아야 합니다.
     """
     
-    result = {"target": f"{host}:{port}{path}", "ip": "-", "code": code, "ms": ms, "state": "DOWN", "note": ""}
+    result = {"target": f"{host}:{port}{path}", "ip": "-", "code": None, "ms": None, "state": "DOWN", "note": ""}
     start = time.perf_counter()
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
     try:
         ip = socket.gethostbyname(host)
+        result["ip"] = ip
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             s.settimeout(TIMEOUT)
             s.connect((ip, port))
@@ -141,6 +142,9 @@ def check(host: str, port: int, path: str = "/") -> dict:
             line = read_status_line(s)
         code = parse_status(line)
         ms = (time.perf_counter() - start) * 1000
+        result["code"] = code
+        result["ms"] = ms
+        result["state"] = judge(code)
     except socket.gaierror:
         result["note"] = "DNS 실패"
     except ConnectionRefusedError:

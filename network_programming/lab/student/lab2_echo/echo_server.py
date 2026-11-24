@@ -69,7 +69,7 @@ class EchoServer:
                 if not data:
                     break
                 print(f"[수신] {addr[0]} : {addr[1]} -> {data.decode('utf-8',errors= 'replace')}")
-                conn.send(data)
+                conn.sendall(data)
         print(f"[종료] {addr[0]}:{addr[1]} 연결 끊김")
 
     def serve_forever(self) -> None:
