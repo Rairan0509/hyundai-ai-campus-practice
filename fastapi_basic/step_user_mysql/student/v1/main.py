@@ -84,12 +84,13 @@ def get_connection():
 #   created_at  DATETIME        DEFAULT CURRENT_TIMESTAMP
 #   updated_at  DATETIME        DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 CREATE_USER_TABLE = """
-    id: int AUTO_INCREMENT PRIMARY KEY,
-    name: VARCHAR(50) NOT NULL,
-    phone: VARCHAR(13) NOT NULL UNIQUE,
-    password: VARCHAR(255) NOT NULL,
+CREATE TABLE IF NOT EXISTS user (id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    phone VARCHAR(13) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+)
 """
 
 
@@ -106,14 +107,13 @@ def init_db():
     with pymysql.connect(**config) as conn:
         with conn.cursor() as cur:
             cur.execute(
-                f"CREATE DATABASE IF NOT EXISTS {DB_CONFIG['database']}"
+                f"CREATE DATABASE IF NOT EXISTS {DB_CONFIG['database']} "
                 "DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
             )
             conn.commit()
     # 첫 접속 할때는 'database' 생성되어 있지않기 때문에 접속 거부를 할 수 있으니,
-    # 먼저 'database'를 뺀 딕셔너리 정보를 넣고 
-
-
+    # 먼저 'database'를 뺀 딕셔너리 정보를 넣고 db 생성한 후 값을 집어 넣는다.
+    # 다음 접속할 때는 생성이 되어 있으니 바로 생성된 fastapi_db로 접속된다.
     # TODO 2-3: 테이블 생성
     #   ③ with get_connection() as conn: → cursor로 CREATE_USER_TABLE 실행 → commit
     with get_connection() as conn:
@@ -139,13 +139,18 @@ def hash_password(plain: str) -> str:
     # TODO 3-1: 평문 → 해시 문자열
     #   bcrypt는 bytes를 다룹니다 → 문자열.encode("utf-8") 로 변환
     #   bcrypt.hashpw(비밀번호bytes, bcrypt.gensalt()) → 결과 bytes를 .decode("utf-8")
-    pass
+    # plain(사용자가 입력한 비밀번호)을 해시비밀번호로 바꿔준다.
+    return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    
 
 
 def verify_password(plain: str, hashed: str) -> bool:
     # TODO 3-2: 평문과 해시 비교
     #   bcrypt.checkpw(평문bytes, 해시bytes) → True / False
-    pass
+    # 사용자가 입력한 비밀번호가 DB에 저장된 해시와 같은 비밀번호에서 나온것인지 확인
+    # True 또는 False만 돌려준다. False를 보고 요청을 막는 일은 check_password가 맡는다.
+    return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+
 
 
 # ---------------------------------------------------------------------
@@ -159,23 +164,30 @@ class UserCreate(BaseModel):
     #   name     : str, 필수, 1~50자          Field(..., min_length=1, max_length=50)
     #   phone    : str, 필수, PHONE_PATTERN    Field(..., pattern=PHONE_PATTERN)
     #   password : str, 필수, 8~20자
-    pass
-
+    # examples는 안넣어도 상관없지만, API를 쓰는 사용자가 어떤 형식으로 값을 넣어야 하는지
+    # 한눈에 알아 볼 수 있기 때문에 적어주는 것이 좋다.
+    name: str = Field(..., min_length=1, max_length=50, examples=["홍길동"] )
+    phone: str = Field(..., pattern=PHONE_PATTERN, examples=["010-1234-5678"])
+    password : str = Field(..., min_length=8, max_length=20, examples=["pass1234"])
 
 class UserOut(BaseModel):
     # TODO 4-2: 응답 모델 — id(int), name(str), phone(str), created_at(datetime)
     #   ※ password는 넣지 않습니다! → response_model로 쓰면 응답에서 자동으로 빠짐
-    pass
+    id : int
+    name : str
+    phone : str
+    create_at : datetime
 
 
 class PasswordUpdate(BaseModel):
     # TODO 4-3: current_password(str), new_password(str, 8~20자)
-    pass
+    current_password: str
+    new_password: str = Field(...,min_length=8, max_length=20)
 
 
 class UserDelete(BaseModel):
     # TODO 4-4: password(str)  ← 탈퇴 전 본인 확인용
-    pass
+    password: str
 
 
 # ---------------------------------------------------------------------
@@ -193,35 +205,64 @@ class UserDelete(BaseModel):
 def db_create_user(name: str, phone: str, hashed_pw: str) -> int:
     # TODO 5-1: INSERT INTO user (name, phone, password) VALUES (%s, %s, %s)
     #   실행 후 cur.lastrowid(새 회원 id)를 저장 → commit → id 반환
-    pass
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            # VALUES에 %s는 인젝션을 막기 위한 값을 자리표시자 입니다.(나중에 값을 채울 빈칸)
+            # 인젝션이란 사용자가 입력한 값이 SQL 문법의 일부로 실행되도록 만드는 공격입니다. 
+            cur.execute(
+                "INSERT INTO user (name, phone, password) VALUES (%s, %s, %s)",
+                (name, phone, hashed_pw),
+            )
+            new_id = cur.lastrowid
+        conn.commit()
+    return new_id
 
 
 def db_get_users() -> list:
     # TODO 5-2: SELECT id, name, phone, created_at FROM user ORDER BY id DESC
     #   cur.fetchall() 반환   (password 컬럼은 조회하지 않기!)
-    pass
-
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            # 저장되어 있는 유저들 id, name, phone, created_at 을 조회하는 쿼리문 작성
+            cur.execute("SELECT id, name, phone, created_at FROM user ORDER BY id DESC")
+            return cur.fetchall()
 
 def db_get_user(user_id: int):
     # TODO 5-3: SELECT id, name, phone, created_at FROM user WHERE id = %s
     #   cur.fetchone() 반환   (없으면 None)
-    pass
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            # 해당되는 user_id만 조회
+            cur.execute("SELECT id, name, phone, created_at FROM user WHERE id = %s", (user_id,))
+            return cur.fetchone()
 
 
 def db_get_password_hash(user_id: int):
     # TODO 5-4: SELECT password FROM user WHERE id = %s
     #   row = cur.fetchone() → row가 있으면 row["password"], 없으면 None 반환
-    pass
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            # 해당 되는 user_id의 실제 비밀번호가 아닌 해시 비밀번호를 조회
+            cur.execute("SELECT password FROM user WHERE id = %s", (user_id,))
+            row = cur.fetchone()
+            return row["password"] if row else None
 
 
 def db_update_password(user_id: int, hashed_pw: str) -> None:
     # TODO 5-5: UPDATE user SET password = %s WHERE id = %s → commit
-    pass
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("UPDATE user SET password = %s WHERE id = %s",
+                        (hashed_pw, user_id))
+            conn.commit()
 
 
 def db_delete_user(user_id: int) -> None:
     # TODO 5-6: DELETE FROM user WHERE id = %s → commit
-    pass
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM user WHERE id = %s", (user_id,))
+        conn.commit()
 
 
 # ---------------------------------------------------------------------
