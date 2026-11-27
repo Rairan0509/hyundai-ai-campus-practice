@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko">
+    <head>
+        <meta charset="UTF-8">
+        <title>TO-DO</title>
+    </head>
+    <body>
+        <h1>나의 TO-DO</h1>
+        <ul>
+            {% for todo in todos %}
+            <li>{{ todo.task }} (우선순위: {{ todo.priority }}, 완료: {{ todo.done }})</li>
+            {% endfor %}
+        </ul>
+    </body>
+</html>
