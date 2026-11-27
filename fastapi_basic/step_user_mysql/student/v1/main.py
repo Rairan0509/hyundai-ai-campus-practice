@@ -56,14 +56,20 @@ from pydantic import BaseModel, Field, ValidationError
 #   charset     : "utf8mb4"                          (한글·이모지 저장)
 #   cursorclass : pymysql.cursors.DictCursor        (결과를 dict로 받기)
 DB_CONFIG = {
-    # 여기에 작성
+    "host" : "127.0.0.1",
+    "port" : 3306,
+    "user" : "root",
+    "password" : "mysql1234",
+    "database" : "fastapi_db",
+    "charset" : "utf8mb4",
+    "cursorclass" : pymysql.cursors.DictCursor
 }
 
 
 def get_connection():
     # TODO 1-2: pymysql.connect(**DB_CONFIG) 를 반환하세요.
     #   ** 는 딕셔너리를 키=값 인자로 풀어서 전달하는 문법입니다.
-    pass
+    return pymysql.connect(**DB_CONFIG)
 
 
 # ---------------------------------------------------------------------
@@ -78,6 +84,12 @@ def get_connection():
 #   created_at  DATETIME        DEFAULT CURRENT_TIMESTAMP
 #   updated_at  DATETIME        DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 CREATE_USER_TABLE = """
+    id: int AUTO_INCREMENT PRIMARY KEY,
+    name: VARCHAR(50) NOT NULL,
+    phone: VARCHAR(13) NOT NULL UNIQUE,
+    password: VARCHAR(255) NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 """
 
 
@@ -90,10 +102,24 @@ def init_db():
     #              cur.execute("CREATE DATABASE IF NOT EXISTS fastapi_db "
     #                          "DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
     #          conn.commit()
-    #
+    config = {k: v for k, v in DB_CONFIG.items() if k != "database"}
+    with pymysql.connect(**config) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"CREATE DATABASE IF NOT EXISTS {DB_CONFIG['database']}"
+                "DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+            )
+            conn.commit()
+    # 첫 접속 할때는 'database' 생성되어 있지않기 때문에 접속 거부를 할 수 있으니,
+    # 먼저 'database'를 뺀 딕셔너리 정보를 넣고 
+
+
     # TODO 2-3: 테이블 생성
     #   ③ with get_connection() as conn: → cursor로 CREATE_USER_TABLE 실행 → commit
-    pass
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(CREATE_USER_TABLE)
+        conn.commit()
 
 
 @asynccontextmanager
