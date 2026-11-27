@@ -1,0 +1,10 @@
+fastapi==0.162.5           # 라우팅·요청 검증 등 웹 API 서버를 만드는 프레임워크
+uvicorn[standard]==0.54.0  # FastAPI 앱을 실행하는 ASGI 서버
+jinja2>=3.1                # HTML 템플릿을 렌더링하는 템플릿 엔진
+sqlalchemy==2.0.58         # 파이썬 객체로 DB 테이블을 다루는 ORM
+passlib[bcrypt]==1.7.4     # 비밀번호를 해시하고 검증하는 라이브러리
+bcrypt==4.0.1              # passlib이 쓰는 bcrypt 해시 구현 (4.1+는 passlib 1.7.4와 충돌해 고정)
+itsdangerous==2.2.0        # 세션 쿠키를 서명해 위변조를 막는 SessionMiddleware 의존성
+httpx==0.28.1              # FastAPI TestClient가 내부적으로 쓰는 HTTP 클라이언트 (테스트용)
+pymysql==1.2.4             # SQLAlchemy가 MySQL에 접속할 때 쓰는 순수 파이썬 드라이버
+cryptography>=42           # MySQL 8의 caching_sha2_password 인증 시 PyMySQL이 필요로 하는 암호화 라이브러리

@@ -110,7 +110,7 @@ class CommandServer:
                 send_line(conn, reply)
                 if reply == "OK BYE": break             # QUIT 이면 서버가 먼저 끊기
             # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-            raise NotImplementedError("STEP 3: read_line → dispatch → send_line 반복")
+            # raise NotImplementedError("STEP 3: read_line → dispatch → send_line 반복")
         print(f"[종료] {addr[0]}:{addr[1]}")
 
     def serve_forever(self) -> None:
