@@ -25,7 +25,7 @@
 #    STEP 8. HTML 화면 6개 작성 → 브라우저 테스트
 #
 #  ✅ 중간 점검 방법
-#    - STEP 2 후 : uvicorn main:app --reload 실행 → Workbench에서 SHOW TABLES;
+#    - STEP 2 후 : uvicorn main:app --reload 실행 → grip,Workbench에서 SHOW TABLES;
 #    - STEP 7 후 : Postman으로 /api/users 테스트 → SELECT * FROM user;
 #    - STEP 8 후 : http://127.0.0.1:8000/ 에서 가입 → 상세 → 수정 → 탈퇴
 #
@@ -55,12 +55,13 @@ from pydantic import BaseModel, Field, ValidationError
 #   database    : "fastapi_db"
 #   charset     : "utf8mb4"                          (한글·이모지 저장)
 #   cursorclass : pymysql.cursors.DictCursor        (결과를 dict로 받기)
+
 DB_CONFIG = {
     "host" : "127.0.0.1",
     "port" : 3306,
     "user" : "root",
     "password" : "mysql1234",
-    "database" : "fastapi_db",
+    "database" : "fastapi_db1",
     "charset" : "utf8mb4",
     "cursorclass" : pymysql.cursors.DictCursor
 }
@@ -84,7 +85,8 @@ def get_connection():
 #   created_at  DATETIME        DEFAULT CURRENT_TIMESTAMP
 #   updated_at  DATETIME        DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 CREATE_USER_TABLE = """
-CREATE TABLE IF NOT EXISTS user (id INT AUTO_INCREMENT PRIMARY KEY,
+CREATE TABLE IF NOT EXISTS user (
+    id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(50) NOT NULL,
     phone VARCHAR(13) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
@@ -176,7 +178,7 @@ class UserOut(BaseModel):
     id : int
     name : str
     phone : str
-    create_at : datetime
+    created_at : datetime
 
 
 class PasswordUpdate(BaseModel):
@@ -236,7 +238,9 @@ def db_get_user(user_id: int):
             cur.execute("SELECT id, name, phone, created_at FROM user WHERE id = %s", (user_id,))
             return cur.fetchone()
 
-
+# Hash : 단방향 변환
+# 암호화 vs 해시 : 암호화는 복호화 가능, 해시는 복호화 불가능
+# salt : bcrypt.gensalt() 매번 랜덤값을 섞음 
 def db_get_password_hash(user_id: int):
     # TODO 5-4: SELECT password FROM user WHERE id = %s
     #   row = cur.fetchone() → row가 있으면 row["password"], 없으면 None 반환
@@ -275,7 +279,10 @@ def signup(data: UserCreate) -> int:
     #       data.password를 hash_password()로 해시 → db_create_user() 호출 → id 반환
     #   except pymysql.err.IntegrityError:      ← phone UNIQUE 위반 = 중복 가입
     #       409, "이미 가입된 휴대폰 번호입니다."
-    pass
+    try:
+        return db_create_user(data.name, data.phone, hash_password(data.password))
+    except pymysql.err.IntegrityError:
+        raise HTTPException(status_code=409, detail="이미 가입된 휴대폰 번호입니다.") 
 
 
 def check_password(user_id: int, password: str) -> None:
@@ -283,7 +290,11 @@ def check_password(user_id: int, password: str) -> None:
     #   ① hashed = db_get_password_hash(user_id)
     #   ② hashed가 None    → 404, "회원을 찾을 수 없습니다."
     #   ③ verify_password 실패 → 401, "비밀번호가 일치하지 않습니다."
-    pass
+    hashed = db_get_password_hash(user_id)
+    if hashed is None:
+        raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
+    if verify_password(password, hashed):
+        raise HTTPException(status_code=401, detail="비밀번호가 일치하지 않습니다.")
 
 
 def change_password(user_id: int, current_pw: str, new_pw: str) -> None:
@@ -291,12 +302,16 @@ def change_password(user_id: int, current_pw: str, new_pw: str) -> None:
     #   ① check_password(user_id, current_pw)
     #   ② current_pw == new_pw → 400, "새 비밀번호가 현재 비밀번호와 같습니다."
     #   ③ db_update_password(user_id, hash_password(new_pw))
-    pass
+    check_password(user_id, current_pw)
+    if current_pw == new_pw:
+        raise HTTPException(status_code=400, detail="새 비밀번호가 현재 비밀번호와 같습니다.")
+    db_update_password(user_id, hash_password(new_pw))
 
 
 def withdraw(user_id: int, password: str) -> None:
     # TODO 6-4: 회원 탈퇴 — check_password() → db_delete_user()
-    pass
+    check_password(user_id, password)
+    db_delete_user(user_id)
 
 
 # =====================================================================
@@ -312,31 +327,37 @@ def withdraw(user_id: int, password: str) -> None:
 @app.post("/api/users", response_model=UserOut, status_code=201)
 def api_signup(user: UserCreate):
     # TODO 7-1: new_id = signup(user) → db_get_user(new_id) 반환
-    pass
+    new_id = signup(user)
+    return db_get_user(new_id)
 
 
 @app.get("/api/users", response_model=List[UserOut])
 def api_get_users():
     # TODO 7-2: db_get_users() 반환
-    pass
+    return db_get_users()
 
 
 @app.get("/api/users/{user_id}", response_model=UserOut)
 def api_get_user(user_id: int):
     # TODO 7-3: db_get_user(user_id) → None이면 404 "회원을 찾을 수 없습니다." → 아니면 반환
-    pass
+    user = db_get_user(user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
+    return user
 
 
 @app.put("/api/users/{user_id}/password")
 def api_change_password(user_id: int, body: PasswordUpdate):
     # TODO 7-4: change_password(...) 호출 → {"message": "비밀번호가 변경되었습니다."}
-    pass
+    change_password(user_id, body.current_password, body.new_password)
+    return {"message": "비밀번호가 변경되었습니다."}
 
 
 @app.delete("/api/users/{user_id}")
 def api_withdraw(user_id: int, body: UserDelete):
     # TODO 7-5: withdraw(...) 호출 → {"message": "회원 탈퇴가 완료되었습니다."}
-    pass
+    withdraw(user_id, body.password)
+    return {"message": "회원탈퇴 완료"}
 
 
 # =====================================================================
@@ -378,13 +399,15 @@ def page_index(request: Request, msg: str = ""):
     # TODO 8-1: 회원 목록 화면
     #   templates.TemplateResponse(request, "index.html",
     #       {"users": db_get_users(), "msg": MESSAGES.get(msg, "")})
-    pass
+    return templates.TemplateResponse(request, "index.html",
+                                    {"users":db_get_users(), "msg": MESSAGES.get(msg, "")})
 
 
 @app.get("/signup")
 def page_signup_form(request: Request):
     # TODO 8-2: 회원가입 폼 화면 — signup.html, {"error": "", "form": {}}
-    pass
+    return templates.TemplateResponse(request, "signup.html",
+                                    {"error": "", "form" : {}})
 
 
 @app.post("/signup")
@@ -403,20 +426,33 @@ def page_signup(
     #   ④ except HTTPException as e:   (중복 가입 409)
     #        signup.html 다시 보여주기, error=e.detail, status_code=e.status_code
     #   ⑤ 성공: RedirectResponse("/?msg=signup", status_code=303)
-    pass
+    form = {"name":name, "phone":phone}
+    try:
+        signup(UserCreate(name=name, phone=phone, password=password))
+    except HTTPException as e:
+        return templates.TemplateResponse(
+            request, "signup.html",{"error": validation_message(e),"form": form},status_code=400)
+    except HTTPException as e:
+        return templates.TemplateResponse(
+            request, "signup.html"<{"error": e.detail, "form":form},status_code=e.status_code
+        )
+    return RedirectResponse("/?msg=signup", status_code=303)
 
 
 def render_detail(request: Request, user_id: int, msg: str = "", error: str = "", status_code: int = 200):
     # TODO 8-4: 회원 상세 화면 공통 함수
     #   ① user = db_get_user(user_id) → None이면 404 HTTPException
     #   ② detail.html, {"user": user, "msg": msg, "error": error}, status_code=status_code
-    pass
+    user = db_get_user(user_id)
+    if user is None:
+        raise HTTPException(status_code=404, detail="존재 하지 않는 회원입니다.")
+    return templates.TemplateResponse(request, "detail.html",{"user":user, "msg":msg,"error":error}, status_code=status_code)
 
 
 @app.get("/users/{user_id}")
 def page_detail(request: Request, user_id: int, msg: str = ""):
     # TODO 8-5: render_detail(request, user_id, msg=MESSAGES.get(msg, "")) 반환
-    pass
+    return render_detail(request, user_id, msg= MESSAGES.get(msg,""))
 
 
 @app.post("/users/{user_id}/password")
@@ -432,8 +468,16 @@ def page_change_password(
     #   ③ except HTTPException as e:
     #        404면 그대로 raise / 아니면 render_detail(..., error=e.detail, status_code=e.status_code)
     #   ④ 성공: RedirectResponse(f"/users/{user_id}?msg=password", status_code=303)
-    pass
-
+    try:
+        body=PasswordUpdate(current_password=current_password, new_password=new_password)
+        change_password(user_id, body.current_password, body.new_password)
+    except ValidationError as e:
+        return render_detail(request, user_id, error=validation_message(e), status_code=400)
+    except HTTPException as e:
+        if e.status_code == 404:
+            raise
+        return render_detail(request, user_id, error=e.detail, status_code=e.status_code)
+    return RedirectResponse(f"/users/{user_id}?msg=password", status_code=303)
 
 @app.post("/users/{user_id}/delete")
 def page_withdraw(request: Request, user_id: int, password: str = Form(...)):
@@ -441,4 +485,11 @@ def page_withdraw(request: Request, user_id: int, password: str = Form(...)):
     #   ① try: withdraw(user_id, password)
     #   ② except HTTPException → 8-6의 ③과 동일
     #   ③ 성공: RedirectResponse("/?msg=deleted", status_code=303)
-    pass
+    try:
+        withdraw(user_id, password)
+    except HTTPException as e:
+        if e.status_code == 404:
+            raise
+        return render_detail(request, user_id, error=e.detail, status_code=e.status_code)
+    return RedirectResponse(f"/?msg=deleted", status_code=303)
+    
