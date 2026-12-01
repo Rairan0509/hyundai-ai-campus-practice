@@ -434,7 +434,7 @@ def page_signup(
             request, "signup.html",{"error": validation_message(e),"form": form},status_code=400)
     except HTTPException as e:
         return templates.TemplateResponse(
-            request, "signup.html"<{"error": e.detail, "form":form},status_code=e.status_code
+            request, "signup.html",{"error": e.detail, "form":form},status_code=e.status_code
         )
     return RedirectResponse("/?msg=signup", status_code=303)
 
@@ -491,5 +491,5 @@ def page_withdraw(request: Request, user_id: int, password: str = Form(...)):
         if e.status_code == 404:
             raise
         return render_detail(request, user_id, error=e.detail, status_code=e.status_code)
-    return RedirectResponse(f"/?msg=deleted", status_code=303)
+    return RedirectResponse(f"/users/{user_id}/?msg=deleted", status_code=303)
     
