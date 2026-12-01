@@ -28,7 +28,7 @@ def get_user_or_404(conn, user_id: int) -> dict:
     # TODO 6-2: (새 함수) crud.get_user → None이면 404 "회원을 찾을 수 없습니다." → 아니면 user 반환
     #   API 상세 조회와 HTML 상세 화면에서 함께 사용합니다.
     user = crud.get_user(conn, user_id)
-    if crud.get_user(conn, user_id) is None:
+    if user is None:
         raise HTTPException(status_code=404, detail= "회원을 찾을 수 없습니다.")
     return user
 
