@@ -49,22 +49,63 @@ from sqlalchemy import Boolean, Column, DateTime, Integer, String, create_engine
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 # TODO 1: DATABASE_URL / engine / SessionLocal / Base
-
+DATABASE_URL="mysql+pymysql://root:mysql1234@localhost:3306/fastapi_db"
+engine= create_engine(DATABASE_URL)
+SessionLocal = sessionmaker(autoflush=False,bind=engine)
+Base = declarative_base()
 # TODO 2: Product 모델
+class Product(Base):
+    __tablename__ = "products"
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False, index=True)
+    price = Column(Integer, nullable=False)
+    is_sold_out = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.now)
 
 # TODO 3: ProductCreate / ProductOut
+class ProductCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    price: int = Field(ge = 0)
+    is_sold_out: bool = Field(default=False)
+
+
+class ProductOut(BaseModel):
+    model_config=ConfigDict(from_attributes=True)
+    id: int
+    name: str
+    price: int
+    is_sold_out: bool
+    created_at: DateTime
 
 # TODO 4: get_db
-
+def get_db():
+    db=SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 # TODO 5: create_all + app = FastAPI(...)
 app = FastAPI(title="7.1 실습 05 - 상품 관리")
+Base.metadata.create_all(bind=engine)
 
 # TODO 6: POST /products/
-
+@app.post("/products/", response_model=ProductOut, status_code=201)
+def create_product(product: ProductCreate, db: Session =Depends(get_db)):
+    new_product = Product(name= product.name, price=product.price)
+    db.add(new_product)
+    try:
+        db.commit()
+    except InterruptedError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="이미 등록된 상품입니다.")
+    db.refresh(new_product)
+    return new_product
 # TODO 7: GET /products/
-
+@app.get("/products/")
+def get_products():pass
 # TODO 8: GET /products/search      (선언 순서 주의!)
-
+@app.get("/products/search")
+def get_product_or_404():pass
 # TODO 9: GET /products/{product_id}
 
 # ---------------------------------------------------------------------
