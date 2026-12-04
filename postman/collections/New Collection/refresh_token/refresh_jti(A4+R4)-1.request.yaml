@@ -1,0 +1,5 @@
+$kind: http-request
+name: refresh_jti(A4+R4)
+url: "{{baseUrl}}/refresh"
+method: POST
+order: 12963

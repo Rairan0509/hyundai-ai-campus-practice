@@ -58,9 +58,8 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     #      InvalidTokenError     → raise credentials_error("Invalid token")
     #   ② user = USERS_DB.get(payload.get("sub"))  → None이면 credentials_error("User not found")
     #   ③ user 반환
-    
     try:
-        payload =jwt.decode(token,SECRET_KEY, algorithms=ALGORITHM)
+        payload =jwt.decode(token,SECRET_KEY, algorithms=[ALGORITHM])
     except ExpiredSignatureError:
         raise credentials_error("Token has expired")
     except InvalidTokenError:
@@ -69,6 +68,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
     if user is None:
         raise credentials_error("User not found")
     return user
+
     # 의존성 체이닝, 인가 과정
 def require_admin(user: dict = Depends(get_current_user)) -> dict:
     # TODO 3: user["role"]이 "admin"이 아니면 HTTPException(403, "Admin only") → 아니면 user 반환

@@ -75,7 +75,7 @@ class ProductOut(BaseModel):
     name: str
     price: int
     is_sold_out: bool
-    created_at: DateTime
+    created_at: datetime
 
 # TODO 4: get_db
 def get_db():
@@ -84,6 +84,7 @@ def get_db():
         yield db
     finally:
         db.close()
+
 # TODO 5: create_all + app = FastAPI(...)
 app = FastAPI(title="7.1 실습 05 - 상품 관리")
 Base.metadata.create_all(bind=engine)
@@ -92,20 +93,15 @@ Base.metadata.create_all(bind=engine)
 @app.post("/products/", response_model=ProductOut, status_code=201)
 def create_product(product: ProductCreate, db: Session =Depends(get_db)):
     new_product = Product(name= product.name, price=product.price)
-    db.add(new_product)
-    try:
-        db.commit()
-    except InterruptedError:
-        db.rollback()
-        raise HTTPException(status_code=409, detail="이미 등록된 상품입니다.")
-    db.refresh(new_product)
     return new_product
+
 # TODO 7: GET /products/
-@app.get("/products/")
-def get_products():pass
+@app.get("/products/", response_model=List[ProductOut], status_code=201)
+def get_products(skip=1, limit=10, db: Session =Depends(get_db)):
+    pass
 # TODO 8: GET /products/search      (선언 순서 주의!)
 @app.get("/products/search")
-def get_product_or_404():pass
+def get_product():pass
 # TODO 9: GET /products/{product_id}
 
 # ---------------------------------------------------------------------

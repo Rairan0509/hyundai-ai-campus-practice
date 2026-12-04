@@ -1,0 +1,7 @@
+$kind: http-request
+url: "{{baseUrl}}/refresh"
+method: POST
+auth:
+  type: bearer
+examples: .resources/refresh(A2+R2).resources/examples
+order: 5000

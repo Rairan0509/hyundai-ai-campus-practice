@@ -1,7 +1,7 @@
 # HYUNDAI AI Insight Campus 실습 저장소
 
 현대 AI Insight Campus 과정에서 진행한 실습과 과제를 프로젝트별 폴더로 정리한 저장소입니다.
-LangChain 기초부터 멀티모달 RAG, Streamlit 앱, FastAPI 기반 AI 에이전트 챗봇까지 단계적으로 다루고, 파이썬 객체지향과 소켓 네트워크 프로그래밍 기초도 함께 정리했습니다.
+LangChain 기초부터 멀티모달 RAG, Streamlit 앱, FastAPI 기반 AI 에이전트 챗봇까지 단계적으로 다루고, FastAPI 웹 서버 기초(DB·ORM·인증)와 파이썬 객체지향과 소켓 네트워크 프로그래밍 기초도 함께 정리했습니다.
 
 ## 프로젝트 목록
 
@@ -14,6 +14,8 @@ LangChain 기초부터 멀티모달 RAG, Streamlit 앱, FastAPI 기반 AI 에이
 | [`ai_agent_chatbot_system`](./ai_agent_chatbot_system) | 쇼핑몰 API + 의도 분류 AI 에이전트 챗봇 | FastAPI, PostgreSQL(pgvector), Redis, LangChain, sLLM(LoRA) |
 | [`opp_python`](./opp_python) | 파이썬 객체지향 프로그래밍(OOP) + RPG 게임 과제 | 클래스·상속·다형성, `@property`, `abc`(추상 클래스), SOLID, 디자인 패턴 |
 | [`network_programming`](./network_programming) | 소켓으로 직접 만드는 TCP/UDP 네트워크 프로그래밍 | `socket`, `threading`, `struct` (표준 라이브러리만 사용) |
+| [`fastapi_basic`](./fastapi_basic) | FastAPI 기초부터 MySQL·ORM·인증(JWT, 세션)까지 단계별 실습 | FastAPI, Pydantic, Jinja2, PyMySQL, SQLAlchemy, JWT, pytest |
+| [`fastapi_memo`](./fastapi_memo) | LAB 단계별로 키워 가는 마이 메모 앱 | FastAPI, SQLAlchemy 2.0, MySQL, bcrypt, `SessionMiddleware` |
 
 ---
 
@@ -143,6 +145,47 @@ python echo_client.py     # 터미널 B
 ```
 
 자세한 커리큘럼은 [`network_programming/README.md`](./network_programming/README.md)에서 확인할 수 있습니다.
+
+## 8. fastapi_basic: FastAPI 기초 단계별 실습
+
+라우팅부터 DB 연동, ORM, 인증까지 FastAPI 웹 서버의 기본기를 단계별 폴더로 정리했습니다.
+
+| 폴더 | 내용 |
+|---|---|
+| `step_start/`, `step_01/` | FastAPI 첫걸음: 데코레이터 라우팅, JSON 응답, Jinja2 템플릿(`/`, `/about`, `/contact`) |
+| `step_routing/` | 경로 매개변수(`/items/{item_id}`)와 쿼리 매개변수 |
+| `step_pydantic/` | Pydantic `BaseModel`로 요청 본문 검증, `Optional`·기본값 |
+| `my_memo_app/` | 과제: [`Pydantic_실무과제_학생용.md`](./fastapi_basic/Pydantic_실무과제_학생용.md) 1~5 (메모 등록, 회원가입, 주문, 메모 수정, Todo CRUD + HTML) 및 결과 스크린샷 |
+| `step_user_mysql/` | MySQL + PyMySQL 회원 관리. `v1`은 `main.py` 한 파일, `v2`는 `routers`·`crud`·`services`·`schemas`로 계층 분리 (Postman 컬렉션, 수업 교안 포함) |
+| `student/` | 실무 과제: 상품 재고 관리 v1 (등록·검색·가격 수정·입출고·삭제, 업무 규칙별 409/400 처리) |
+| `step_orm_basic/` | SQLAlchemy ORM: 모델·`create_all` → `Depends(get_db)` → `sessionmaker` → 조회 → 상품 API 실습 |
+| `step_auth/` | 인증: 인코딩·해싱 → Basic Auth → JWT 구조 → JWT 로그인 API → Refresh Token(재발급·로그아웃·`jti`) → 세션 → 인증 메모 앱 실습 (단계별 `test_main.py`, HTML 교안 포함) |
+
+```bash
+cd fastapi_basic/step_auth/04_jwt_api
+uvicorn main:app --reload     # http://localhost:8000/docs
+pytest                        # step_auth 단계별 테스트
+```
+
+> 루트의 [`postman/`](./postman) 폴더에 `step_routing`, `refresh_token` 단계 요청 모음(Postman 컬렉션)이 있습니다.
+
+## 9. fastapi_memo: 마이 메모 앱 LAB
+
+빈 FastAPI 서버에서 시작해 **DB 저장 → 회원가입·로그인 → 사용자별 메모 → 웹 화면 → 예외 처리**까지 하나의 메모 앱을 LAB 단계로 키워 가는 실습입니다. 각 LAB에는 `TODO`를 채우는 `main.py`, 안내서 `LAB.md`, STEP별 PASS/FAIL 자동 점검 `check_lab.py`가 있습니다.
+
+| LAB | 주제 | 핵심 개념 |
+|---|---|---|
+| 0 | FastAPI 시작 | 라우팅, JSON 응답, Jinja2 템플릿, 경로·쿼리 매개변수 |
+| 1 | DB 연결과 메모 CRUD | SQLAlchemy 모델, Pydantic 스키마, `Depends(get_db)`, `reset_db.py` |
+
+```bash
+mysql -u root -p < fastapi_memo/setup_mysql.sql
+cd fastapi_memo/labs/student/lab1_db
+python check_lab.py           # STEP별 자동 점검
+uvicorn main:app --reload
+```
+
+자세한 실행 화면과 전체 LAB 계획(LAB 2~5: 로그인·세션, 내 메모, 화면, 예외 처리)은 [`fastapi_memo/README.md`](./fastapi_memo/README.md)에서 확인할 수 있습니다.
 
 ---
 

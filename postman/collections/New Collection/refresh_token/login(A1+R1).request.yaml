@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/token"
+method: POST
+body:
+  type: urlencoded
+  content:
+    username: alice
+    password: password
+auth:
+  type: noauth
+order: 1000

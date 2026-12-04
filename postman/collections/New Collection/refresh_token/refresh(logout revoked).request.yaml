@@ -1,0 +1,4 @@
+$kind: http-request
+url: "{{baseUrl}}/refresh"
+method: POST
+order: 10000
