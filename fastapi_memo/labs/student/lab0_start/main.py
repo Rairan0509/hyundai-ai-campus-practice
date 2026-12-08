@@ -69,7 +69,7 @@ async def read_root(request: Request):
 @app.get("/hello/{name}")
 async def hello(name: str, age: int | None = None):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    return {"greeting" : f"안녕하세요, {name}!", "age" : age}
+    return {"greeting" : f"안녕하세요, {name}님!", "age" : age}
 
 
 @app.get("/health")

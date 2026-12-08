@@ -1,7 +1,7 @@
 # HYUNDAI AI Insight Campus 실습 저장소
 
 현대 AI Insight Campus 과정에서 진행한 실습과 과제를 프로젝트별 폴더로 정리한 저장소입니다.
-LangChain 기초부터 멀티모달 RAG, Streamlit 앱, FastAPI 기반 AI 에이전트 챗봇까지 단계적으로 다루고, FastAPI 웹 서버 기초(DB·ORM·인증)와 파이썬 객체지향과 소켓 네트워크 프로그래밍 기초도 함께 정리했습니다.
+LangChain 기초부터 멀티모달 RAG, Streamlit 앱, FastAPI 기반 AI 에이전트 챗봇까지 단계적으로 다루고, FastAPI 웹 서버 기초(DB·ORM·인증·쓰레드·비동기)와 파이썬 객체지향과 소켓 네트워크 프로그래밍 기초도 함께 정리했습니다.
 
 ## 프로젝트 목록
 
@@ -14,7 +14,7 @@ LangChain 기초부터 멀티모달 RAG, Streamlit 앱, FastAPI 기반 AI 에이
 | [`ai_agent_chatbot_system`](./ai_agent_chatbot_system) | 쇼핑몰 API + 의도 분류 AI 에이전트 챗봇 | FastAPI, PostgreSQL(pgvector), Redis, LangChain, sLLM(LoRA) |
 | [`opp_python`](./opp_python) | 파이썬 객체지향 프로그래밍(OOP) + RPG 게임 과제 | 클래스·상속·다형성, `@property`, `abc`(추상 클래스), SOLID, 디자인 패턴 |
 | [`network_programming`](./network_programming) | 소켓으로 직접 만드는 TCP/UDP 네트워크 프로그래밍 | `socket`, `threading`, `struct` (표준 라이브러리만 사용) |
-| [`fastapi_basic`](./fastapi_basic) | FastAPI 기초부터 MySQL·ORM·인증(JWT, 세션)까지 단계별 실습 | FastAPI, Pydantic, Jinja2, PyMySQL, SQLAlchemy, JWT, pytest |
+| [`fastapi_basic`](./fastapi_basic) | FastAPI 기초부터 MySQL·ORM·인증(JWT, 세션)·쓰레드·비동기까지 단계별 실습 | FastAPI, Pydantic, Jinja2, PyMySQL, SQLAlchemy, JWT, `threading`, `asyncio`, httpx, pytest |
 | [`fastapi_memo`](./fastapi_memo) | LAB 단계별로 키워 가는 마이 메모 앱 | FastAPI, SQLAlchemy 2.0, MySQL, bcrypt, `SessionMiddleware` |
 
 ---
@@ -148,7 +148,7 @@ python echo_client.py     # 터미널 B
 
 ## 8. fastapi_basic: FastAPI 기초 단계별 실습
 
-라우팅부터 DB 연동, ORM, 인증까지 FastAPI 웹 서버의 기본기를 단계별 폴더로 정리했습니다.
+라우팅부터 DB 연동, ORM, 인증, 쓰레드·비동기 처리까지 FastAPI 웹 서버의 기본기를 단계별 폴더로 정리했습니다.
 
 | 폴더 | 내용 |
 |---|---|
@@ -160,6 +160,8 @@ python echo_client.py     # 터미널 B
 | `student/` | 실무 과제: 상품 재고 관리 v1 (등록·검색·가격 수정·입출고·삭제, 업무 규칙별 409/400 처리) |
 | `step_orm_basic/` | SQLAlchemy ORM: 모델·`create_all` → `Depends(get_db)` → `sessionmaker` → 조회 → 상품 API 실습 |
 | `step_auth/` | 인증: 인코딩·해싱 → Basic Auth → JWT 구조 → JWT 로그인 API → Refresh Token(재발급·로그아웃·`jti`) → 세션 → 인증 메모 앱 실습 (단계별 `test_main.py`, HTML 교안 포함) |
+| `step_thread/` | 쓰레드: `Thread` 시작·`join` → 인자·결과·데몬 → 경쟁 상태와 `Lock` → GIL(CPU vs I/O) → `ThreadPoolExecutor` → `Queue` 생산자·소비자 → FastAPI `def` vs `async def` → 종합 과제(한정 수량 주문 처리) → 백프레셔, 코루틴 큐 (수업안 포함) |
+| `step_async/` | 비동기: 코루틴(`gather`·`create_task`) → FastAPI 비동기 엔드포인트 → `def` vs `async def` 성능 비교·`run_in_threadpool` → `httpx.AsyncClient`로 외부 API 동시 호출(`wait_for`, `return_exceptions`) → 종합 실습: Health Check API(`Semaphore`) (단계별 `test_main.py`, [실습 가이드](./fastapi_basic/step_async/비동기처리_실습가이드.md) 포함) |
 
 ```bash
 cd fastapi_basic/step_auth/04_jwt_api
@@ -177,6 +179,10 @@ pytest                        # step_auth 단계별 테스트
 |---|---|---|
 | 0 | FastAPI 시작 | 라우팅, JSON 응답, Jinja2 템플릿, 경로·쿼리 매개변수 |
 | 1 | DB 연결과 메모 CRUD | SQLAlchemy 모델, Pydantic 스키마, `Depends(get_db)`, `reset_db.py` |
+| 2 | 회원가입·로그인·세션 | bcrypt 해시, `SessionMiddleware`, `HTTPException(401)` |
+| 3 | 내 메모만 보기 | `ForeignKey`·`relationship`, `get_current_user` 의존성, 소유자 필터(404) |
+| 4 | 화면 붙이기 | Jinja2 + JavaScript `fetch`로 POST·PUT·DELETE, 개발자 도구 Network 탭 |
+| 5 | 예외 처리와 마무리 | 중복 가입 400, rollback 후 500, 비로그인 303 Redirect, status별 화면 처리 |
 
 ```bash
 mysql -u root -p < fastapi_memo/setup_mysql.sql
@@ -185,7 +191,7 @@ python check_lab.py           # STEP별 자동 점검
 uvicorn main:app --reload
 ```
 
-자세한 실행 화면과 전체 LAB 계획(LAB 2~5: 로그인·세션, 내 메모, 화면, 예외 처리)은 [`fastapi_memo/README.md`](./fastapi_memo/README.md)에서 확인할 수 있습니다.
+자세한 실행 화면과 LAB별 안내는 [`fastapi_memo/README.md`](./fastapi_memo/README.md)에서 확인할 수 있습니다.
 
 ---
 
